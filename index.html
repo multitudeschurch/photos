@@ -83,7 +83,14 @@
     }
     .pick:active { transform: translateY(1px); }
     .pick[disabled] { opacity: .5; cursor: not-allowed; }
-    #file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    #file, #camera { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .shoot {
+      display: block; width: 100%; margin-top: 10px; text-align: center; font: inherit; font-size: 16px; font-weight: 600;
+      padding: 12px; border: 1.5px solid var(--gold); border-radius: 12px; background: rgba(0,0,0,.2); color: var(--gold); cursor: pointer;
+    }
+    .shoot:active { transform: translateY(1px); }
+    .shoot[disabled] { opacity: .5; cursor: not-allowed; }
+    .cam-note { margin: 6px 2px 0; font-size: 12.5px; color: var(--muted); text-align: center; }
     .status { margin: 12px 0 0; font-size: 15px; min-height: 1.4em; color: #fff; }
     .bar { height: 8px; background: rgba(255,255,255,.15); border-radius: 99px; overflow: hidden; margin-top: 8px; }
     .bar > span { display: block; height: 100%; width: 0; background: var(--gold-fill); transition: width .3s; }
@@ -132,6 +139,9 @@
     <h2 class="step" id="s3"><b>3</b> Upload</h2>
     <input type="file" id="file" accept="image/*" multiple>
     <button class="pick" id="pick" type="button">Choose photos</button>
+    <input type="file" id="camera" accept="image/*" capture="environment">
+    <button class="shoot" id="shoot" type="button">📷 Take a photo now</button>
+    <p class="cam-note">Photos taken here aren't saved to your phone. Use your camera app if you want to keep a copy.</p>
     <p class="status" id="status" aria-live="polite"></p>
     <div class="bar" id="bar" hidden><span></span></div>
     <div class="keep-open" id="keep-open" hidden>Keep this page open until all photos say <b>Done</b>.</div>
@@ -197,18 +207,22 @@
   let active = 0;
   let closed = false;
 
+  const cameraInput = $('camera'), shootBtn = $('shoot');
   pickBtn.addEventListener('click', () => fileInput.click());
-  fileInput.addEventListener('change', () => {
+  shootBtn.addEventListener('click', () => cameraInput.click());
+  function takeFiles(input) {
     const guest = guestInput.value.trim() || 'Guest';
-    for (const file of fileInput.files) {
+    for (const file of input.files) {
       const key = `${file.name}|${file.size}|${file.lastModified}`;
       if (seen.has(key)) continue;
       seen.add(key);
       addItem({ file, guest, prompt: currentPrompt });
     }
-    fileInput.value = '';
+    input.value = '';
     pump();
-  });
+  }
+  fileInput.addEventListener('change', () => takeFiles(fileInput));
+  cameraInput.addEventListener('change', () => takeFiles(cameraInput));
 
   function addItem(it) {
     it.state = 'wait'; it.attempts = 0;
@@ -297,7 +311,7 @@
         return;
       }
       if (PERMANENT[res.error]) {
-        if (res.error === 'closed') { closed = true; pickBtn.disabled = true; }
+        if (res.error === 'closed') { closed = true; pickBtn.disabled = true; shootBtn.disabled = true; }
         it.state = 'fail'; it.prepared = null; render(it, PERMANENT[res.error]);
         return;
       }
