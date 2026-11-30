@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%237a4b2a'/%3E%3Ccircle cx='16' cy='17' r='6' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+  <title>Share your photos</title>
+  <script src="config.js"></script>
+  <style>
+    :root {
+      --bg: #faf7f2;
+      --card: #ffffff;
+      --ink: #1f1d1a;
+      --muted: #6b655c;
+      --line: #e6e0d6;
+      --accent: #7a4b2a;
+      --accent-ink: #ffffff;
+      --accent-soft: #f3e9df;
+      --ok: #2f7a4b;
+      --warn: #a36a00;
+      --err: #b3261e;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+      -webkit-text-size-adjust: 100%;
+    }
+    main { max-width: 520px; margin: 0 auto; padding: 24px 18px calc(32px + env(safe-area-inset-bottom)); }
+    header { text-align: center; margin-bottom: 20px; }
+    .eyebrow { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0; }
+    h1 { font-size: 26px; line-height: 1.2; margin: 6px 0 6px; }
+    .sub { color: var(--muted); margin: 0; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; margin-bottom: 14px; }
+    .step { display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px; font-size: 16px; }
+    .step b { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 13px; flex: none; }
+    .hint { color: var(--muted); font-size: 14px; margin: 0 0 10px; }
+    input[type=text] {
+      width: 100%; font: inherit; font-size: 17px; padding: 12px 14px;
+      border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink);
+    }
+    input[type=text]:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      font: inherit; font-size: 15px; padding: 9px 14px; min-height: 40px;
+      border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); cursor: pointer;
+    }
+    .chip[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .pick {
+      display: block; width: 100%; text-align: center; font: inherit; font-size: 18px; font-weight: 600;
+      padding: 16px; border: 0; border-radius: 12px; background: var(--accent); color: var(--accent-ink); cursor: pointer;
+    }
+    .pick:active { transform: translateY(1px); }
+    .pick[disabled] { opacity: .5; cursor: not-allowed; }
+    #file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .status { margin: 12px 0 0; font-size: 15px; min-height: 1.4em; }
+    .bar { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+    .bar > span { display: block; height: 100%; width: 0; background: var(--ok); transition: width .3s; }
+    .keep-open { background: #fff7e6; border: 1px solid #f1d9a6; color: #6b4a00; border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-top: 12px; }
+    ul.queue { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+    .item { display: grid; grid-template-columns: 52px 1fr auto; gap: 10px; align-items: center; }
+    .item img { width: 52px; height: 52px; object-fit: cover; border-radius: 8px; background: var(--line); }
+    .item .meta { min-width: 0; }
+    .item .name { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .item .tag { font-size: 12px; color: var(--muted); }
+    .item .state { font-size: 13px; font-weight: 600; text-align: right; }
+    .state.done { color: var(--ok); }
+    .state.wait, .state.work { color: var(--muted); }
+    .state.retry { color: var(--warn); }
+    .state.fail { color: var(--err); }
+    .retry-btn { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--err); background: #fff; color: var(--err); cursor: pointer; }
+    .closed { text-align: center; }
+    footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 18px; }
+    @media (prefers-reduced-motion: reduce) { .bar > span { transition: none; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow" id="event-date"></p>
+    <h1 id="event-name">Share your photos</h1>
+    <p class="sub">No app, no sign-in. Your photos go straight to the church media team.</p>
+  </header>
+
+  <section class="card" aria-labelledby="s1">
+    <h2 class="step" id="s1"><b>1</b> Your name</h2>
+    <p class="hint">So we know whose photos to thank. Optional.</p>
+    <input type="text" id="guest" autocomplete="name" maxlength="40" placeholder="e.g. Ana Santos">
+  </section>
+
+  <section class="card" aria-labelledby="s2">
+    <h2 class="step" id="s2"><b>2</b> Which moment?</h2>
+    <p class="hint">Optional. Tap one, then choose photos of that moment. You can switch and upload more.</p>
+    <div class="chips" id="chips" role="group" aria-labelledby="s2"></div>
+  </section>
+
+  <section class="card" aria-labelledby="s3">
+    <h2 class="step" id="s3"><b>3</b> Upload</h2>
+    <input type="file" id="file" accept="image/*" multiple>
+    <button class="pick" id="pick" type="button">Choose photos</button>
+    <p class="status" id="status" aria-live="polite"></p>
+    <div class="bar" id="bar" hidden><span></span></div>
+    <div class="keep-open" id="keep-open" hidden>Keep this page open until all photos say <b>Done</b>.</div>
+    <ul class="queue" id="queue"></ul>
+  </section>
+
+  <footer id="footer"></footer>
+</main>
+
+<script>
+(() => {
+  const C = window.UPLOAD_CONFIG;
+  const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
+  const ENDPOINT = isLocal && C.LOCAL_ENDPOINT ? C.LOCAL_ENDPOINT : C.ENDPOINT;
+  const PERMANENT = {
+    closed: 'Uploads are closed',
+    bad_token: 'Upload link is wrong',
+    not_an_image: 'Not a photo',
+    too_large: 'Photo too large',
+    storage_full: 'Storage is full',
+    empty: 'Empty file',
+    cannot_read: 'Photo format not supported',
+  };
+  const PERMANENT_NOTES = new Set(Object.values(PERMANENT));
+  const DEFAULT_PROMPT = 'General';
+
+  const $ = (id) => document.getElementById(id);
+  const guestInput = $('guest'), fileInput = $('file'), pickBtn = $('pick');
+  const queueEl = $('queue'), statusEl = $('status'), barEl = $('bar'), keepOpenEl = $('keep-open');
+
+  document.title = `Share your photos · ${C.EVENT_NAME}`;
+  $('event-name').textContent = C.EVENT_NAME;
+  $('event-date').textContent = C.EVENT_DATE_LABEL;
+  $('footer').textContent = `Uploads stay open until ${C.CLOSES_LABEL}. You can upload more later from home.`;
+
+  guestInput.value = localStorage.getItem('guestName') || '';
+  guestInput.addEventListener('input', () => localStorage.setItem('guestName', guestInput.value.trim()));
+
+  // Moment chips
+  let currentPrompt = DEFAULT_PROMPT;
+  const chipsEl = $('chips');
+  C.PROMPTS.forEach((p) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.textContent = p; b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => {
+      const on = b.getAttribute('aria-pressed') !== 'true';
+      chipsEl.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', 'false'));
+      b.setAttribute('aria-pressed', String(on));
+      currentPrompt = on ? p : DEFAULT_PROMPT;
+    });
+    chipsEl.appendChild(b);
+  });
+
+  // Queue
+  const items = [];
+  const seen = new Set();
+  let active = 0;
+  let closed = false;
+
+  pickBtn.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => {
+    const guest = guestInput.value.trim() || 'Guest';
+    for (const file of fileInput.files) {
+      const key = `${file.name}|${file.size}|${file.lastModified}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      addItem({ file, guest, prompt: currentPrompt });
+    }
+    fileInput.value = '';
+    pump();
+  });
+
+  function addItem(it) {
+    it.state = 'wait'; it.attempts = 0;
+    const li = document.createElement('li'); li.className = 'item';
+    const img = document.createElement('img'); img.alt = ''; img.loading = 'lazy';
+    img.src = URL.createObjectURL(it.file);
+    img.onerror = () => { img.removeAttribute('src'); };
+    const meta = document.createElement('div'); meta.className = 'meta';
+    meta.innerHTML = '<div class="name"></div><div class="tag"></div>';
+    meta.querySelector('.name').textContent = it.file.name || 'photo';
+    meta.querySelector('.tag').textContent = it.prompt;
+    const state = document.createElement('div'); state.className = 'state';
+    li.append(img, meta, state);
+    queueEl.prepend(li);
+    it.el = { li, img, state };
+    items.push(it);
+    render(it);
+  }
+
+  function render(it, note) {
+    const s = it.el.state;
+    s.className = 'state ' + it.state;
+    s.textContent = '';
+    if (it.state === 'wait') s.textContent = 'Waiting';
+    if (it.state === 'work') s.textContent = 'Uploading…';
+    if (it.state === 'retry') s.textContent = note || 'Retrying…';
+    if (it.state === 'done') s.textContent = 'Done ✓';
+    if (it.state === 'fail') {
+      s.textContent = note || 'Failed';
+      if (!PERMANENT_NOTES.has(note)) {
+        const b = document.createElement('button');
+        b.className = 'retry-btn'; b.type = 'button'; b.textContent = 'Retry';
+        b.addEventListener('click', () => { it.state = 'wait'; it.attempts = 0; render(it); pump(); });
+        s.append(document.createElement('br'), b);
+      }
+    }
+    summary();
+  }
+
+  function summary() {
+    const total = items.length;
+    const done = items.filter((i) => i.state === 'done').length;
+    const failed = items.filter((i) => i.state === 'fail').length;
+    const busy = total - done - failed;
+    barEl.hidden = total === 0;
+    barEl.firstElementChild.style.width = total ? `${(done / total) * 100}%` : '0';
+    keepOpenEl.hidden = busy === 0;
+    if (closed) statusEl.textContent = 'Uploads for this event are closed. Thank you!';
+    else if (total === 0) statusEl.textContent = '';
+    else if (busy > 0) statusEl.textContent = `Uploading ${done} of ${total}…`;
+    else if (failed > 0) statusEl.textContent = `${done} uploaded, ${failed} failed.`;
+    else statusEl.textContent = done === 1
+      ? 'Your photo is uploaded. Thank you! You can add more anytime.'
+      : `All ${done} photos uploaded. Thank you! You can add more anytime.`;
+    wakeLock(busy > 0);
+  }
+
+  // A photo waiting to retry gives up its slot, so other photos keep moving.
+  function pump() {
+    while (active < C.PARALLEL) {
+      const now = Date.now();
+      const next = items.find((i) => i.state === 'wait')
+        || (navigator.onLine && items.find((i) => i.state === 'retry' && i.nextAt <= now));
+      if (!next) break;
+      active++;
+      run(next).finally(() => { active--; pump(); });
+    }
+  }
+  window.addEventListener('online', pump);
+
+  async function run(it) {
+    it.state = 'work'; render(it);
+    if (!it.prepared) {
+      try {
+        it.prepared = await prepare(it.file);
+      } catch (e) {
+        it.state = 'fail'; render(it, PERMANENT.cannot_read); return;
+      }
+    }
+    it.attempts++;
+    try {
+      const res = await send(it, it.prepared);
+      if (res.ok) {
+        it.state = 'done'; it.prepared = null; render(it);
+        URL.revokeObjectURL(it.el.img.src);
+        return;
+      }
+      if (PERMANENT[res.error]) {
+        if (res.error === 'closed') { closed = true; pickBtn.disabled = true; }
+        it.state = 'fail'; it.prepared = null; render(it, PERMANENT[res.error]);
+        return;
+      }
+      throw new Error(res.error || 'unknown');
+    } catch (e) {
+      if (it.attempts >= C.MAX_ATTEMPTS) { it.state = 'fail'; render(it, 'Failed — check signal'); return; }
+      const wait = Math.min(30, 2 ** it.attempts) * 1000 * (0.7 + Math.random() * 0.6);
+      it.state = 'retry'; it.nextAt = Date.now() + wait;
+      render(it, navigator.onLine ? 'Retrying…' : 'Waiting for signal…');
+      setTimeout(pump, wait + 50);
+    }
+  }
+
+  async function send(it, prepared) {
+    const payload = JSON.stringify({
+      token: C.EVENT_TOKEN,
+      guest: it.guest,
+      prompt: it.prompt,
+      mime: prepared.mime,
+      originalName: it.file.name,
+      data: await toBase64(prepared.blob),
+    });
+    // text/plain avoids a CORS preflight, which Apps Script cannot answer.
+    const r = await fetch(ENDPOINT, { method: 'POST', body: payload, redirect: 'follow' });
+    if (!r.ok) throw new Error('http_' + r.status);
+    return r.json(); // An Apps Script error page is HTML, so this throws and we retry.
+  }
+
+  const OK_MIME = /^image\/(jpeg|png|webp|heic|heif)$/;
+  function guessMime(file) {
+    if (file.type) return file.type;
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    return { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif' }[ext] || '';
+  }
+
+  async function prepare(file) {
+    const mime = guessMime(file);
+    if (OK_MIME.test(mime) && file.size <= C.SEND_ORIGINAL_UNDER_BYTES) return { blob: file, mime };
+    try {
+      return await shrink(file);
+    } catch (e) {
+      // Could not decode (e.g. HEIC on Android). Send the original if it is acceptable.
+      if (OK_MIME.test(mime) && file.size <= 12 * 1024 * 1024) return { blob: file, mime };
+      throw e;
+    }
+  }
+
+  function shrink(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const scale = Math.min(1, C.MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight));
+          const w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          URL.revokeObjectURL(url);
+          canvas.toBlob((b) => {
+            canvas.width = canvas.height = 0; // release memory on iOS
+            b ? resolve({ blob: b, mime: 'image/jpeg' }) : reject(new Error('encode_failed'));
+          }, 'image/jpeg', C.JPEG_QUALITY);
+        } catch (e) { URL.revokeObjectURL(url); reject(e); }
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('decode_failed')); };
+      img.src = url;
+    });
+  }
+
+  function toBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result).split(',')[1] || '');
+      r.onerror = () => reject(r.error);
+      r.readAsDataURL(blob);
+    });
+  }
+
+  // Keep the screen awake while uploading (where supported), and warn before leaving.
+  let lock = null, wantLock = false, requesting = false;
+  async function wakeLock(want) {
+    wantLock = want;
+    try {
+      if (want && !lock && !requesting && 'wakeLock' in navigator && document.visibilityState === 'visible') {
+        requesting = true;
+        lock = await navigator.wakeLock.request('screen');
+        lock.addEventListener('release', () => { lock = null; });
+        if (!wantLock) { await lock.release(); lock = null; }
+      } else if (!want && lock) { await lock.release(); lock = null; }
+    } catch (e) { /* not supported or denied: fine */ }
+    finally { requesting = false; }
+  }
+  document.addEventListener('visibilitychange', () => { if (wantLock) wakeLock(true); });
+  window.addEventListener('beforeunload', (e) => {
+    if (items.some((i) => i.state === 'wait' || i.state === 'work' || i.state === 'retry')) {
+      e.preventDefault(); e.returnValue = '';
+    }
+  });
+})();
+</script>
+</body>
+</html>
