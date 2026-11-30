@@ -1,7 +1,10 @@
 // Everything you need to edit for your event lives here.
 window.UPLOAD_CONFIG = {
-  EVENT_NAME: 'Church Anniversary',
+  MINISTRY_NAME: 'Multitudes for Christ Global Harvest Ministry',
+  EVENT_NAME: '29th Church Anniversary',
+  EVENT_THEME: 'Kingdom Partnership',
   EVENT_DATE_LABEL: 'December 5, 2026',
+  VENUE: 'Bayambang Event Center',
   CLOSES_LABEL: 'December 19',
 
   // The Apps Script web app URL (ends in /exec). See README.md, step 3.
