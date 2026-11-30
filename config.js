@@ -16,12 +16,12 @@ window.UPLOAD_CONFIG = {
   // Must match PROMPTS in apps-script/Code.gs. Each becomes a subfolder in Drive.
   PROMPTS: [
     'Worship',
-    'Preaching',
-    'Choir and music',
-    'Kids',
-    'Youth',
-    'Fellowship and food',
+    'Selfie',
     'Group photo',
+    'Preaching',
+    'Kids',
+    'Intermission Number',
+    'Fellowship and food',
     'Behind the scenes',
   ],
 
